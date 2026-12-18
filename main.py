@@ -20,15 +20,19 @@ from _heapq import heappop, heappush
 def main():
     in_dir = os.environ.get("MAKEFUN_INPUT_DIR") or "/input"
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
-    name = None
-    for entry in os.listdir(in_dir):
-        if entry.endswith(".in"):
-            name = entry
-            break
+    # Sorted so the choice is deterministic if a stray extra .in file
+    # ever appears alongside the real input during local grading.
+    name = next(
+        (entry for entry in sorted(os.listdir(in_dir)) if entry.endswith(".in")),
+        None,
+    )
     if name is None:
         return
     with open(os.path.join(in_dir, name), "rb") as fh:
         nums = list(map(int, fh.read().split()))
+    if not nums:
+        # An empty input has no map count to read; nothing to emit.
+        return
 
     lines = []
     i = 1
@@ -80,6 +84,9 @@ def main():
         lines.append(f"{reachable} {total}")
 
     out_name = name[:-3] + ".out"
+    # Local grading may point at a directory that does not exist yet;
+    # creating it is harmless when /output is already mounted.
+    os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, out_name), "w", encoding="utf-8") as fh:
         fh.write("\n".join(lines))
         if lines:
